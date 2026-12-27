@@ -37,13 +37,13 @@ describe('DTI 201 Campus Coffee Queue — Automated API Test Suite (9 Cases)', (
     assert.equal(body.status, 'ok');
   });
 
-  it('2. GET /api/drinks returns seeded menu list (10 items)', async () => {
+  it('2. GET /api/drinks returns seeded menu list (20 items)', async () => {
     const res = await fetch(`${baseUrl}/api/drinks`, {
       headers: { 'X-User-Id': '1' }
     });
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.equal(body.drinks.length, 10);
+    assert.equal(body.drinks.length, 20);
   });
 
   it('3. BOLA Isolation: Student A (X-User-Id: 1) only sees their own orders, not Student B (#U003)', async () => {
