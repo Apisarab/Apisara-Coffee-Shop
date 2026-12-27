@@ -220,7 +220,7 @@ export function createApp(db) {
       category,
       numericPrice,
       emoji || '☕',
-      (desc || `เมนูพิเศษสูตรของร้าน UNI BREW (${category})`).trim(),
+      (desc || `เมนูพิเศษสูตรของร้าน Black Caffee (${category})`).trim(),
       popular ? 1 : 0,
       cleanIngredients,
       cleanStockQty
@@ -234,7 +234,7 @@ export function createApp(db) {
         category,
         price: numericPrice,
         emoji: emoji || '☕',
-        desc: (desc || `เมนูพิเศษสูตรของร้าน UNI BREW (${category})`).trim(),
+        desc: (desc || `เมนูพิเศษสูตรของร้าน Black Caffee (${category})`).trim(),
         popular: Boolean(popular),
         ingredients: isBakery ? [] : (ingredients || []),
         stockQty: cleanStockQty,

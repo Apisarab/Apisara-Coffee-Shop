@@ -39,6 +39,12 @@
 - **Automated Testing (`backend/test/api.test.js`):** ครอบคลุม 9 กรณีทดสอบสำคัญ ทั้ง Health Check, BOLA Isolation, Direct Object Access (403), Sweetness & Name Validation (422), Server-side Pricing (201), Business Rule Conflict (409) และ Staff RBAC (200)
 - **GitHub Actions (`.github/workflows/ci.yml`):** ทำงานอัตโนมัติทุกครั้งที่มีการ Push หรือ Pull Request โดยรันทั้ง `npm test` ฝั่ง Backend และ `npm run build` ฝั่ง Frontend เพื่อเป็น Quality Gate ก่อนนำขึ้นใช้งานจริง
 
+## 4. แนวคิดการออกแบบแบรนด์และประสบการณ์ผู้ใช้ (Brand Identity & UX/UI)
+
+- **ที่มาของชื่อร้าน (Black Caffee):** คำว่า **Caffee** เกิดจากการผสานคำระหว่าง **Cat** (ชื่อเล่นของผู้จัดทำ) และ **Coffee** สะท้อนถึงตัวตนของแบรนด์ร้านกาแฟในมหาวิทยาลัยที่เข้าถึงง่าย มีความอบอุ่น และจดจำได้ง่าย
+- **อัตลักษณ์ทางภาพ (Visual Identity):** เลือกใช้โทนสีน้ำตาลกาแฟ (`coffee`) คู่กับสีเขียวมัทฉะ (`matcha`) และใช้โลโก้น้องแมวในถ้วยกาแฟ (`/logo.png`) บนส่วนหัวของเว็บไซต์และ Favicon เพื่อสร้างความสอดคล้องกันทั้งระบบ
+- **ความครบถ้วนของข้อมูลหน้าร้าน:** รองรับเมนูทั้งหมด 20 รายการ (เครื่องดื่ม 14 รายการ และเบเกอรี่ 6 รายการ) พร้อมระบบผูกสต็อกวัตถุดิบ 12 รายการแบบเรียลไทม์
+
 ## 5. ข้อจำกัดของระบบปัจจุบัน (Current Limitations & Trade-offs)
 
 1. **การยืนยันตัวตนแบบจำลอง (Simulated Authentication Header):** ระบบปัจจุบันใช้ส่วนหัว `X-User-Id` คู่กับตัวเลือกสลับบัญชีบนหน้าเว็บเพื่อให้สาธิตบทบาทลูกค้าและบาริสต้าได้รวดเร็ว โดยยังไม่ได้ใช้ระบบรหัสผ่านจริง (Password Hashing) หรือ JSON Web Token (JWT) ที่มีการหมดอายุของเซสชัน

@@ -1040,7 +1040,7 @@ const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0)
       category: newMenuCategory,
       price: numPrice,
       emoji: newMenuEmoji,
-      desc: newMenuDesc.trim() || `เมนูพิเศษสูตรของร้าน UNI BREW (${newMenuCategory})`,
+      desc: newMenuDesc.trim() || `เมนูพิเศษสูตรของร้าน Black Caffee (${newMenuCategory})`,
       popular: newMenuPopular,
       ingredients: newMenuCategory === 'เบเกอรี่' ? [] : newMenuIngs,
       stockQty: newMenuCategory === 'เบเกอรี่' ? Number(newMenuInitialQty || 10) : null
