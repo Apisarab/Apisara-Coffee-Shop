@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   User,
   LayoutDashboard,
@@ -293,8 +293,8 @@ export default function App() {
 
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const openMinutes = 8 * 60 + 30;   // 08:30 (510 นาที)
-  const closeMinutes = 16 * 60 + 30; // 16:30 
+  const openMinutes =  0;  // 08:30 (510 นาที) เวลาเปิดออเดอร์ 8 * 60 + 30;
+  const closeMinutes = 23 * 60 + 59; // 16:30 เวลาปิดออเดอร์ 16 * 60 + 30;
 
   const formatHHMM = (mins) => {
     const h = String(Math.floor(mins / 60)).padStart(2, '0');
@@ -382,6 +382,13 @@ export default function App() {
     syncFromBackend(currentUserId);
   }, [currentUserId]);
 
+useEffect(() => {
+    const timer = setInterval(() => {
+      syncFromBackend(currentUserId);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [currentUserId]);
+
   function showToast(title, message, color = 'coffee') {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, title, message, color }]);
@@ -455,6 +462,41 @@ export default function App() {
     if (baristaMonthFilter === 'all') return allCompletedOrders;
     return allCompletedOrders.filter((o) => o.orderMonth === baristaMonthFilter);
   }, [allCompletedOrders, baristaMonthFilter]);
+
+const prevNewOrderCountRef = useRef(null);
+
+  function playNewOrderSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+    } catch {
+      // เบราว์เซอร์อาจบล็อกเสียงหากผู้ใช้ยังไม่เคยคลิกหน้าเว็บ
+    }
+  }
+
+  useEffect(() => {
+    if (prevNewOrderCountRef.current === null) {
+      prevNewOrderCountRef.current = newOrders.length;
+      return;
+    }
+    if (newOrders.length > prevNewOrderCountRef.current) {
+      playNewOrderSound();
+      showToast('🔔 มีออเดอร์ใหม่เข้า!', `ตอนนี้มีออเดอร์รอรับ ${newOrders.length} รายการ`, 'coffee');
+    }
+    prevNewOrderCountRef.current = newOrders.length;
+  }, [newOrders.length]);
 
   const baristaHistoryRevenue = useMemo(
     () =>
@@ -1714,10 +1756,14 @@ export default function App() {
             {baristaTab === 'orders' && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
                 {/* Column 1: New Orders */}
-                <div className="bg-white border border-coffee-200/90 rounded-2xl p-4 flex flex-col min-h-[460px] shadow-2xs">
+               <div
+                  className={`bg-white border rounded-2xl p-4 flex flex-col min-h-[460px] shadow-2xs transition-all ${
+                    newOrders.length > 0 ? 'border-amber-500 pulse-new-order' : 'border-coffee-200/90'
+                  }`}
+                >
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-coffee-100">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-coffee-500"></span>
+                      <span className={`w-2.5 h-2.5 rounded-full ${newOrders.length > 0 ? 'bg-amber-500 animate-ping' : 'bg-coffee-500'}`}></span>
                       <h2 className="font-bold text-coffee-950 text-sm sm:text-base">
                         1. ออเดอร์เข้าใหม่
                       </h2>

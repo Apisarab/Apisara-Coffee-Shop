@@ -269,8 +269,8 @@ export function createApp(db) {
       const prepMins = match ? Number(match[1]) : 15;
       const nowCheck = new Date();
       const nowMins = nowCheck.getHours() * 60 + nowCheck.getMinutes();
-      const OPEN_MIN = 8 * 60 + 30;   // 08:30
-      const CLOSE_MIN = 16 * 60 + 30; // 16:30 
+      const OPEN_MIN = 0;   // 08:30 เวลาเปิดออเดอร์ 8 * 60 + 30
+      const CLOSE_MIN = 23 * 60 + 59; // 16:30 เวลาปิดออเดอร์ 16 * 60 + 30
 
       if (nowMins < OPEN_MIN || nowMins > CLOSE_MIN) {
         return res.status(409).json({
