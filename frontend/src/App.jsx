@@ -1598,7 +1598,9 @@ const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0)
                               </button>
                             </div>
                           </div>
-
+                          <div className="mt-3 pt-2.5 border-t border-coffee-200/70">
+                            <OrderItemsBreakdown order={order} />
+                          </div>
                           {/* 3-Step Progress Bar */}
                           <div className="grid grid-cols-3 gap-2 mt-3.5 text-center text-[11px] font-semibold">
                             <div className="space-y-1">
@@ -1705,39 +1707,7 @@ const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0)
                           </div>
 
                           <div>
-                            {order.items.map((it, idx) => {
-                              const specs = [
-                                it.type,
-                                it.bean,
-                                it.sweet,
-                                ...(it.toppings || [])
-                              ]
-                                .filter(Boolean)
-                                .join(' • ');
-                              return (
-                                <div
-                                  key={idx}
-                                  className="flex items-start justify-between gap-2 text-xs py-1.5 border-b border-coffee-100 last:border-b-0"
-                                >
-                                  <div>
-                                    <span className="font-bold text-coffee-900">
-                                      {it.qty}x {it.name}
-                                    </span>
-                                    {specs && (
-                                      <p className="text-[11px] text-coffee-600">{specs}</p>
-                                    )}
-                                    {it.note && (
-                                      <p className="text-[11px] text-amber-700">
-                                        หมายเหตุ: {it.note}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <span className="font-semibold text-coffee-800 shrink-0">
-                                    {(it.unitPrice || 0) * it.qty} ฿
-                                  </span>
-                                </div>
-                              );
-                            })}
+                            <OrderItemsBreakdown order={order} />
                           </div>
 
                           <div className="pt-1 flex justify-end">
@@ -2260,39 +2230,7 @@ const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0)
                           </div>
 
                           <div>
-                            {order.items.map((it, idx) => {
-                              const specs = [
-                                it.type,
-                                it.bean,
-                                it.sweet,
-                                ...(it.toppings || [])
-                              ]
-                                .filter(Boolean)
-                                .join(' • ');
-                              return (
-                                <div
-                                  key={idx}
-                                  className="flex items-start justify-between gap-2 text-xs py-1.5 border-b border-coffee-100 last:border-b-0"
-                                >
-                                  <div>
-                                    <span className="font-bold text-coffee-950">
-                                      {it.qty}x {it.name}
-                                    </span>
-                                    {specs && (
-                                      <p className="text-[11px] text-coffee-600">{specs}</p>
-                                    )}
-                                    {it.note && (
-                                      <p className="text-[11px] text-coffee-800 font-medium">
-                                        หมายเหตุ: {it.note}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <span className="font-semibold text-coffee-800 shrink-0">
-                                    {(it.unitPrice || 0) * it.qty} ฿
-                                  </span>
-                                </div>
-                              );
-                            })}
+                            <OrderItemsBreakdown order={order} />
                           </div>
                         </div>
                       );
@@ -3357,92 +3295,7 @@ function OrderCard({ order, columnType, onAdvance }) {
         </span>
       </div>
 
-      <div className="space-y-2">
-        <div className="space-y-2">
-        {order.items.map((it, idx) => {
-          const specs = [it.type, it.bean, it.sweet].filter(Boolean).join(' • ');
-          const hasPromo = (it.promoQty || 0) > 0;
-          const origTotal = (it.originalUnitPrice || it.unitPrice || 0) * it.qty;
-          const netTotal = it.netLineTotal !== undefined ? it.netLineTotal : origTotal;
-          return (
-            <div
-              key={idx}
-              className="bg-coffee-50/90 p-3 rounded-xl border border-coffee-200/70 space-y-1"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-bold text-sm text-coffee-950">
-                    {it.qty}x {it.name}
-                  </span>
-                  {hasPromo ? (
-                    <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded">
-                      PROMOTION -15%
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-semibold bg-stone-200/80 text-stone-700 px-1.5 py-0.5 rounded">
-                      REGULAR PRICE
-                    </span>
-                  )}
-                </div>
-                <span className="font-bold text-xs text-coffee-900 shrink-0">{netTotal} ฿</span>
-              </div>
-              {specs && <div className="text-xs font-medium text-coffee-700">{specs}</div>}
-              {it.toppings && it.toppings.length > 0 && (
-                <div className="text-xs text-matcha-700 font-medium">
-                  + {it.toppings.join(', ')}
-                </div>
-              )}
-              {Array.isArray(it.promoBreakdown) && it.promoBreakdown.length > 0 && (
-                <div className="text-[11px] bg-white/80 rounded-lg p-2 border border-coffee-100 space-y-0.5 mt-1">
-                  {it.promoBreakdown.map((br, bIdx) => (
-                    <div key={bIdx} className="flex justify-between">
-                      <span className={br.isPromo ? 'text-amber-800 font-semibold' : 'text-coffee-600'}>
-                        {br.isPromo ? `ลด 15% (${br.qty} รายการ)` : `ราคาเต็ม (${br.qty} รายการ)`}
-                      </span>
-                      <span className="font-mono">
-                        {br.isPromo ? `${br.unitPrice} → ${br.netUnitPrice} ฿` : `${br.unitPrice} ฿`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {it.note && (
-                <div className="text-xs bg-coffee-200/70 text-coffee-950 font-semibold px-2 py-0.5 rounded-md inline-block mt-0.5">
-                  หมายเหตุ: {it.note}
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {/* สรุปยอดชำระและส่วนลดสำหรับพนักงาน */}
-        {(() => {
-          const calcOrig = order.items.reduce(
-            (s, it) => s + (it.originalUnitPrice || it.unitPrice || 0) * it.qty,
-            0
-          );
-          const calcDiscount = Math.round((calcOrig - (order.totalPaid ?? calcOrig)) * 100) / 100;
-          return (
-            <div className="bg-coffee-100/60 rounded-xl p-2.5 text-xs space-y-0.5 border border-coffee-200/70">
-              <div className="flex justify-between text-coffee-700">
-                <span>ราคารวมก่อนลด:</span>
-                <span>{calcOrig} ฿</span>
-              </div>
-              {calcDiscount > 0 && (
-                <div className="flex justify-between text-amber-800 font-bold">
-                  <span>ส่วนลดโปรโมชั่นทั้งหมด:</span>
-                  <span>-{calcDiscount} ฿</span>
-                </div>
-              )}
-              <div className="flex justify-between font-bold text-coffee-950 pt-1 border-t border-coffee-200/80">
-                <span>ยอดสุทธิที่ลูกค้าชำระ:</span>
-                <span className="text-matcha-700">{order.totalPaid ?? calcOrig} ฿</span>
-              </div>
-            </div>
-          );
-        })()}
-      </div>
-      </div>
+      <OrderItemsBreakdown order={order} />
 
       <div className="pt-0.5">
         {columnType === 'new' && (
@@ -3475,6 +3328,122 @@ function OrderCard({ order, columnType, onAdvance }) {
             <span>ลูกค้ามารับแล้ว (ปิดงาน)</span>
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function OrderItemsBreakdown({ order }) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const origSum = items.reduce(
+    (s, it) => s + (it.originalUnitPrice || it.unitPrice || 0) * (it.qty || 1),
+    0
+  );
+  const netPaid = order?.totalPaid !== undefined ? order.totalPaid : origSum;
+  const totalDiscount = Math.round((origSum - netPaid) * 100) / 100;
+
+  return (
+    <div className="space-y-2">
+      {items.map((it, idx) => {
+        const specs = [it.type, it.bean, it.sweet].filter(Boolean).join(' • ');
+        const unitOrig = it.originalUnitPrice || it.unitPrice || 0;
+        const lineOrig = unitOrig * (it.qty || 1);
+        const lineNet = it.netLineTotal !== undefined ? it.netLineTotal : lineOrig;
+        const hasPromo = (it.promoQty || 0) > 0 && lineNet < lineOrig;
+
+        return (
+          <div
+            key={idx}
+            className="bg-coffee-50/90 p-2.5 rounded-xl border border-coffee-200/70 space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-xs sm:text-sm text-coffee-950">
+                    {it.qty}x {it.name}
+                  </span>
+                  {hasPromo ? (
+                    <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-md">
+                      PROMOTION -15%
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold bg-stone-200/70 text-stone-600 px-1.5 py-0.5 rounded-md">
+                      REGULAR PRICE
+                    </span>
+                  )}
+                </div>
+                {specs && <div className="text-[11px] text-coffee-600 mt-0.5">{specs}</div>}
+                {it.toppings && it.toppings.length > 0 && (
+                  <div className="text-[11px] text-matcha-700 font-medium">
+                    + {it.toppings.join(', ')}
+                  </div>
+                )}
+              </div>
+
+              {/* แสดงราคาเดิม (ขีดฆ่า) -> ราคาใหม่ (ตัวหนา) */}
+              <div className="text-right shrink-0">
+                {hasPromo ? (
+                  <div className="flex flex-col items-end leading-tight">
+                    <span className="text-[11px] text-coffee-400 line-through">
+                      {lineOrig} ฿
+                    </span>
+                    <span className="font-bold text-xs sm:text-sm text-matcha-700">
+                      {lineNet} ฿
+                    </span>
+                  </div>
+                ) : (
+                  <span className="font-bold text-xs sm:text-sm text-coffee-900">
+                    {lineNet} ฿
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* แสดงรายละเอียดแยกชิ้น เฉพาะกรณีในรายการเดียวกันมีทั้งชิ้นที่ได้โปรฯ และชิ้นราคาเต็ม */}
+            {Array.isArray(it.promoBreakdown) && it.promoBreakdown.length > 1 && (
+              <div className="flex flex-wrap gap-1.5 pt-1 border-t border-coffee-200/60">
+                {it.promoBreakdown.map((br, bIdx) => (
+                  <span
+                    key={bIdx}
+                    className={`text-[10px] px-2 py-0.5 rounded-md font-medium ${
+                      br.isPromo
+                        ? 'bg-amber-50 text-amber-900 border border-amber-200'
+                        : 'bg-white text-coffee-700 border border-coffee-200'
+                    }`}
+                  >
+                    {br.isPromo
+                      ? `ลด 15% (${br.qty}): ${br.unitPrice} → ${br.netUnitPrice} ฿`
+                      : `ราคาเต็ม (${br.qty}): ${br.unitPrice} ฿`}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {it.note && (
+              <div className="text-[11px] bg-coffee-200/60 text-coffee-950 font-semibold px-2 py-0.5 rounded-md inline-block">
+                หมายเหตุ: {it.note}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {/* สรุปยอดก่อนลด - ส่วนลด - ยอดสุทธิ ให้ตรงกันทุกหน้า */}
+      <div className="bg-coffee-100/60 rounded-xl px-3 py-2 text-xs space-y-1 border border-coffee-200/70">
+        <div className="flex justify-between text-coffee-700">
+          <span>ราคารวมก่อนลด:</span>
+          <span>{origSum} ฿</span>
+        </div>
+        {totalDiscount > 0 && (
+          <div className="flex justify-between text-amber-800 font-bold">
+            <span>ส่วนลด Morning Promotion (-15%):</span>
+            <span>-{totalDiscount} ฿</span>
+          </div>
+        )}
+        <div className="flex justify-between font-bold text-coffee-950 pt-1 border-t border-coffee-200/80">
+          <span>ยอดสุทธิที่ชำระ:</span>
+          <span className="text-matcha-700">{netPaid} ฿</span>
+        </div>
       </div>
     </div>
   );
