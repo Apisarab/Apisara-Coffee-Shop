@@ -291,10 +291,31 @@ export default function App() {
     return match ? Number(match[1]) : 15; // ดึงเลขนาทีสูงสุดจาก waitTime เช่น '10-15 นาที' -> 15
   }, [waitTime]);
 
-  const now = new Date();
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const openMinutes =  0;  // 08:30 (510 นาที) เวลาเปิดออเดอร์ 8 * 60 + 30;
-  const closeMinutes = 23 * 60 + 59; // 16:30 เวลาปิดออเดอร์ 16 * 60 + 30;
+const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const clockTimer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 15000);
+    return () => clearInterval(clockTimer);
+  }, []);
+
+  const getBangkokMinutes = (date) => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Bangkok',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(date);
+    const h = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+    const m = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+    return h * 60 + m;
+  };
+
+  const nowMinutes = getBangkokMinutes(currentTime);
+  const openMinutes = 0;               // เวลาทำการจริง: 8 * 60 + 30 (08:30)
+  const closeMinutes = 23 * 60 + 59;   // เวลาทำการจริง: 16 * 60 + 30 (16:30)
+  const MORNING_PROMO_END_MIN = 13 * 60 + 30; // 13:30 น.
 
   const formatHHMM = (mins) => {
     const h = String(Math.floor(mins / 60)).padStart(2, '0');
@@ -303,6 +324,64 @@ export default function App() {
   };
 
   const isWithinOrderWindow = nowMinutes >= openMinutes && nowMinutes <= closeMinutes;
+  const isMorningPromoActive = nowMinutes >= openMinutes && nowMinutes <= MORNING_PROMO_END_MIN;
+
+  const calculateMorningPromotion = (cartItems, promoActive) => {
+    let totalCoffeeQty = 0;
+    let totalBakeryQty = 0;
+    for (const item of cartItems) {
+      if (item.category === 'กาแฟ') totalCoffeeQty += item.qty;
+      if (item.category === 'เบเกอรี่') totalBakeryQty += item.qty;
+    }
+
+    const promoPairs = promoActive ? Math.min(totalCoffeeQty, totalBakeryQty) : 0;
+    let remCoffee = promoPairs;
+    let remBakery = promoPairs;
+    let subtotalBeforeDiscount = 0;
+    let promoDiscountTotal = 0;
+
+    const items = cartItems.map((item) => {
+      const lineOriginal = item.unitPrice * item.qty;
+      subtotalBeforeDiscount += lineOriginal;
+
+      let promoQty = 0;
+      if (promoPairs > 0) {
+        if (item.category === 'กาแฟ' && remCoffee > 0) {
+          promoQty = Math.min(item.qty, remCoffee);
+          remCoffee -= promoQty;
+        } else if (item.category === 'เบเกอรี่' && remBakery > 0) {
+          promoQty = Math.min(item.qty, remBakery);
+          remBakery -= promoQty;
+        }
+      }
+
+      const regularQty = item.qty - promoQty;
+      const discountPerUnit = Math.round(item.unitPrice * 0.15 * 100) / 100;
+      const itemDiscount = Math.round(discountPerUnit * promoQty * 100) / 100;
+      const netLineTotal = Math.round((lineOriginal - itemDiscount) * 100) / 100;
+      promoDiscountTotal = Math.round((promoDiscountTotal + itemDiscount) * 100) / 100;
+
+      return {
+        ...item,
+        promoQty,
+        regularQty,
+        discountPerUnit,
+        itemDiscount,
+        netLineTotal,
+        discountedUnitPrice: Math.round((item.unitPrice - discountPerUnit) * 100) / 100
+      };
+    });
+
+    return {
+      items,
+      totalCoffeeQty,
+      totalBakeryQty,
+      promoPairs,
+      subtotalBeforeDiscount,
+      promoDiscountTotal,
+      netTotal: Math.round((subtotalBeforeDiscount - promoDiscountTotal) * 100) / 100
+    };
+  };
   const minPickupMins = Math.max(nowMinutes, openMinutes) + prepMinutes;
   const maxPickupMins = closeMinutes + prepMinutes;
 
@@ -578,11 +657,56 @@ const prevNewOrderCountRef = useRef(null);
   // ============================================================================
   // CART & ORDER SUBMISSION HANDLERS
   // ============================================================================
-  const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0), [cart]);
-  const cartSubtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0),
-    [cart]
+const totalCartQty = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0), [cart]);
+  const cartPromo = useMemo(
+    () => calculateMorningPromotion(cart, isMorningPromoActive),
+    [cart, isMorningPromoActive]
   );
+  const cartSubtotal = cartPromo.netTotal;
+
+  const smartRecommendation = useMemo(() => {
+    if (!isMorningPromoActive || cart.length === 0) return null;
+    const { totalCoffeeQty, totalBakeryQty } = cartPromo;
+    if (totalCoffeeQty === totalBakeryQty) return null;
+
+    const missingCategory = totalCoffeeQty > totalBakeryQty ? 'เบเกอรี่' : 'กาแฟ';
+    const diff = Math.abs(totalCoffeeQty - totalBakeryQty);
+    const suggestedItems = menuData
+      .filter((m) => m.category === missingCategory && getItemAvailability(m).available)
+      .slice(0, 3);
+
+    if (suggestedItems.length === 0) return null;
+    return {
+      missingCategory,
+      message:
+        missingCategory === 'เบเกอรี่'
+          ? `เพิ่มเบเกอรี่อีก ${diff} ชิ้น เพื่อรับส่วนลด 15% สำหรับทั้งกาแฟและเบเกอรี่!`
+          : `เพิ่มกาแฟอีก ${diff} แก้ว เพื่อรับส่วนลด 15% สำหรับทั้งสองรายการ!`,
+      items: suggestedItems
+    };
+  }, [isMorningPromoActive, cart, cartPromo, menuData, ingredients]);
+
+  function quickAddRecommendedItem(item) {
+    const isBakery = item.category === 'เบเกอรี่';
+    setCart((prev) => [
+      ...prev,
+      {
+        cartId: Date.now() + Math.random(),
+        menuId: item.id,
+        category: item.category,
+        name: item.name,
+        emoji: item.emoji,
+        qty: 1,
+        unitPrice: item.price,
+        type: isBakery ? '' : 'เย็น',
+        bean: item.category === 'กาแฟ' ? 'คั่วกลาง (House Blend)' : '',
+        sweet: isBakery ? '' : 'หวาน 100% (ปกติ)',
+        toppings: [],
+        note: ''
+      }
+    ]);
+    showToast('เพิ่มสินค้าโปรโมชั่นแล้ว', `${item.name} x1 (จับคู่รับส่วนลด 15%)`);
+  }
 
   function validatePickupName(rawVal, showErrorOnEmpty = false) {
     const trimmed = rawVal.trim();
@@ -1163,6 +1287,30 @@ const prevNewOrderCountRef = useRef(null);
 
           {/* Main Customer Container */}
           <main className="max-w-3xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
+            {/* Morning Coffee & Bakery Promotion Banner (Real-time Asia/Bangkok) */}
+            {isMorningPromoActive ? (
+              <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl px-4 py-3 flex items-start justify-between gap-3 shadow-2xs">
+                <div className="space-y-0.5">
+                  <p className="font-bold text-xs sm:text-sm text-amber-900">
+                    ☀️ Morning Promotion กำลังดำเนินอยู่!
+                  </p>
+                  <p className="text-xs text-amber-800">
+                    ซื้อกาแฟคู่กับเบเกอรี่ รับส่วนลด 15% ทั้งสองรายการ (จับคู่ 1:1)
+                  </p>
+                  <p className="text-[11px] font-medium text-amber-700">
+                    โปรโมชั่นสิ้นสุดเวลา 13:30 น.
+                  </p>
+                </div>
+                <span className="bg-amber-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0">
+                  -15%
+                </span>
+              </div>
+            ) : (
+              <div className="bg-stone-100 border border-stone-200 rounded-2xl px-4 py-3 text-xs text-stone-600">
+                <p className="font-bold text-stone-800">Morning Promotion สิ้นสุดแล้ว</p>
+                <p className="mt-0.5">กลับมาร่วมโปรโมชั่นใหม่ได้อีกครั้งในวันพรุ่งนี้ (ถึง 13:30 น.)</p>
+              </div>
+            )}
             {/* BOLA Privacy Context Bar */}
             <div className="bg-white border border-coffee-200/80 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs shadow-2xs">
               <div className="flex items-center gap-2 text-coffee-700">
@@ -2490,7 +2638,7 @@ const prevNewOrderCountRef = useRef(null);
                 <>
                   {/* Cart Items List */}
                   <div className="space-y-3">
-                    {cart.map((item) => {
+                    {cartPromo.items.map((item) => {
                       const details = [item.type, item.bean, item.sweet, ...item.toppings]
                         .filter(Boolean)
                         .join(' • ');
@@ -2499,14 +2647,25 @@ const prevNewOrderCountRef = useRef(null);
                           key={item.cartId}
                           className="flex items-start justify-between gap-3 bg-coffee-50/70 p-3 rounded-2xl border border-coffee-100"
                         >
-                          <div className="flex items-start gap-2.5">
+                          <div className="flex items-start gap-2.5 flex-1">
                             <span className="bg-coffee-800 text-white text-xs font-bold px-2 py-0.5 rounded-lg mt-0.5">
                               {item.qty}x
                             </span>
-                            <div>
-                              <h4 className="font-bold text-xs sm:text-sm text-coffee-900">
-                                {item.name}
-                              </h4>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <h4 className="font-bold text-xs sm:text-sm text-coffee-900">
+                                  {item.name}
+                                </h4>
+                                {item.promoQty > 0 ? (
+                                  <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded">
+                                    PROMOTION -15%
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-semibold bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded">
+                                    REGULAR PRICE
+                                  </span>
+                                )}
+                              </div>
                               {details && (
                                 <p className="text-[11px] text-coffee-600 mt-0.5">{details}</p>
                               )}
@@ -2515,18 +2674,64 @@ const prevNewOrderCountRef = useRef(null);
                                   หมายเหตุ: {item.note}
                                 </p>
                               )}
+                              {/* แสดงรายละเอียดราคาโปรโมชั่นรายชิ้น */}
+                              <div className="mt-1.5 space-y-0.5 text-[11px]">
+                                {item.promoQty > 0 && (
+                                  <p className="text-matcha-700 font-medium">
+                                    • โปรโมชั่น {item.promoQty} รายการ: {item.unitPrice} ฿ → {item.discountedUnitPrice} ฿ (ลด 15%)
+                                  </p>
+                                )}
+                                {item.regularQty > 0 && (
+                                  <p className="text-coffee-600">
+                                    • ราคาปกติ {item.regularQty} รายการ: {item.unitPrice} ฿ (ราคาเต็ม)
+                                  </p>
+                                )}
+                              </div>
+                              {/* ปุ่มปรับจำนวนสินค้าในตะกร้า */}
+                              <div className="flex items-center gap-2 mt-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCart((prev) =>
+                                      prev
+                                        .map((c) => (c.cartId === item.cartId ? { ...c, qty: c.qty - 1 } : c))
+                                        .filter((c) => c.qty > 0)
+                                    )
+                                  }
+                                  className="w-6 h-6 rounded-md bg-white border border-coffee-200 text-coffee-800 font-bold text-xs"
+                                >
+                                  -
+                                </button>
+                                <span className="text-xs font-bold text-coffee-900">{item.qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCart((prev) =>
+                                      prev.map((c) => (c.cartId === item.cartId ? { ...c, qty: c.qty + 1 } : c))
+                                    )
+                                  }
+                                  className="w-6 h-6 rounded-md bg-white border border-coffee-200 text-coffee-800 font-bold text-xs"
+                                >
+                                  +
+                                </button>
+                              </div>
                             </div>
                           </div>
-                          <div className="flex flex-col items-end gap-1.5 shrink-0">
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            {item.itemDiscount > 0 && (
+                              <span className="text-[11px] text-coffee-400 line-through">
+                                {item.unitPrice * item.qty} ฿
+                              </span>
+                            )}
                             <span className="font-bold text-xs sm:text-sm text-coffee-900">
-                              {item.unitPrice * item.qty} ฿
+                              {item.netLineTotal} ฿
                             </span>
                             <button
                               type="button"
                               onClick={() =>
                                 setCart((prev) => prev.filter((c) => c.cartId !== item.cartId))
                               }
-                              className="text-[11px] text-rose-500 hover:underline"
+                              className="text-[11px] text-rose-500 hover:underline mt-1"
                             >
                               ลบ
                             </button>
@@ -2534,6 +2739,28 @@ const prevNewOrderCountRef = useRef(null);
                         </div>
                       );
                     })}
+
+                    {/* Smart Recommendation Box */}
+                    {smartRecommendation && (
+                      <div className="bg-amber-50/90 border border-amber-300 rounded-2xl p-3 space-y-2">
+                        <p className="text-xs font-bold text-amber-900">
+                          💡 {smartRecommendation.message}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {smartRecommendation.items.map((rec) => (
+                            <button
+                              key={rec.id}
+                              type="button"
+                              onClick={() => quickAddRecommendedItem(rec)}
+                              className="inline-flex items-center gap-1.5 bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl transition-colors"
+                            >
+                              <span>{rec.emoji} {rec.name} ({rec.price} ฿)</span>
+                              <span className="text-matcha-700 font-bold">+ เพิ่ม</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Checkout Form Section */}
@@ -2851,9 +3078,22 @@ const prevNewOrderCountRef = useRef(null);
                           <rect x="76" y="84" width="12" height="10" fill="currentColor" />
                         </svg>
                       </div>
-                      <p className="text-xs font-bold text-coffee-950">
-                        ยอดโอน: <span className="text-base text-matcha-700">{cartSubtotal} ฿</span>
-                      </p>
+                     <div className="w-full max-w-xs mx-auto space-y-1 text-xs pt-1 border-t border-coffee-100">
+                        <div className="flex justify-between text-coffee-600">
+                          <span>ราคารวมก่อนลด:</span>
+                          <span>{cartPromo.subtotalBeforeDiscount} ฿</span>
+                        </div>
+                        {cartPromo.promoDiscountTotal > 0 && (
+                          <div className="flex justify-between text-amber-700 font-bold">
+                            <span>ส่วนลด Morning Promotion (-15%):</span>
+                            <span>-{cartPromo.promoDiscountTotal} ฿</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-bold text-coffee-950 pt-1 border-t border-coffee-100">
+                          <span>ยอดสุทธิที่ต้องชำระ:</span>
+                          <span className="text-base text-matcha-700">{cartSubtotal} ฿</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </>
@@ -3118,22 +3358,52 @@ function OrderCard({ order, columnType, onAdvance }) {
       </div>
 
       <div className="space-y-2">
+        <div className="space-y-2">
         {order.items.map((it, idx) => {
           const specs = [it.type, it.bean, it.sweet].filter(Boolean).join(' • ');
+          const hasPromo = (it.promoQty || 0) > 0;
+          const origTotal = (it.originalUnitPrice || it.unitPrice || 0) * it.qty;
+          const netTotal = it.netLineTotal !== undefined ? it.netLineTotal : origTotal;
           return (
             <div
               key={idx}
               className="bg-coffee-50/90 p-3 rounded-xl border border-coffee-200/70 space-y-1"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="font-bold text-sm text-coffee-950">
-                  {it.qty}x {it.name}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-sm text-coffee-950">
+                    {it.qty}x {it.name}
+                  </span>
+                  {hasPromo ? (
+                    <span className="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded">
+                      PROMOTION -15%
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold bg-stone-200/80 text-stone-700 px-1.5 py-0.5 rounded">
+                      REGULAR PRICE
+                    </span>
+                  )}
+                </div>
+                <span className="font-bold text-xs text-coffee-900 shrink-0">{netTotal} ฿</span>
               </div>
               {specs && <div className="text-xs font-medium text-coffee-700">{specs}</div>}
               {it.toppings && it.toppings.length > 0 && (
                 <div className="text-xs text-matcha-700 font-medium">
                   + {it.toppings.join(', ')}
+                </div>
+              )}
+              {Array.isArray(it.promoBreakdown) && it.promoBreakdown.length > 0 && (
+                <div className="text-[11px] bg-white/80 rounded-lg p-2 border border-coffee-100 space-y-0.5 mt-1">
+                  {it.promoBreakdown.map((br, bIdx) => (
+                    <div key={bIdx} className="flex justify-between">
+                      <span className={br.isPromo ? 'text-amber-800 font-semibold' : 'text-coffee-600'}>
+                        {br.isPromo ? `ลด 15% (${br.qty} รายการ)` : `ราคาเต็ม (${br.qty} รายการ)`}
+                      </span>
+                      <span className="font-mono">
+                        {br.isPromo ? `${br.unitPrice} → ${br.netUnitPrice} ฿` : `${br.unitPrice} ฿`}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
               {it.note && (
@@ -3144,6 +3414,34 @@ function OrderCard({ order, columnType, onAdvance }) {
             </div>
           );
         })}
+
+        {/* สรุปยอดชำระและส่วนลดสำหรับพนักงาน */}
+        {(() => {
+          const calcOrig = order.items.reduce(
+            (s, it) => s + (it.originalUnitPrice || it.unitPrice || 0) * it.qty,
+            0
+          );
+          const calcDiscount = Math.round((calcOrig - (order.totalPaid ?? calcOrig)) * 100) / 100;
+          return (
+            <div className="bg-coffee-100/60 rounded-xl p-2.5 text-xs space-y-0.5 border border-coffee-200/70">
+              <div className="flex justify-between text-coffee-700">
+                <span>ราคารวมก่อนลด:</span>
+                <span>{calcOrig} ฿</span>
+              </div>
+              {calcDiscount > 0 && (
+                <div className="flex justify-between text-amber-800 font-bold">
+                  <span>ส่วนลดโปรโมชั่นทั้งหมด:</span>
+                  <span>-{calcDiscount} ฿</span>
+                </div>
+              )}
+              <div className="flex justify-between font-bold text-coffee-950 pt-1 border-t border-coffee-200/80">
+                <span>ยอดสุทธิที่ลูกค้าชำระ:</span>
+                <span className="text-matcha-700">{order.totalPaid ?? calcOrig} ฿</span>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
       </div>
 
       <div className="pt-0.5">

@@ -19,7 +19,108 @@ function parseSweetnessNumber(sweetLabel) {
   const match = String(sweetLabel).match(/(\d+)/);
   return match ? Number(match[1]) : 100;
 }
+const MORNING_PROMO_END_MIN = 13 * 60 + 30; // 13:30 น.
+const MORNING_PROMO_RATE = 0.15;
 
+function getBangkokMinutes(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  return hour * 60 + minute;
+}
+
+function isMorningPromotionActive(openMin, date = new Date()) {
+  const nowMins = getBangkokMinutes(date);
+  return nowMins >= openMin && nowMins <= MORNING_PROMO_END_MIN;
+}
+
+function applyMorningPromotion(items, isPromoActive) {
+  let totalCoffeeQty = 0;
+  let totalBakeryQty = 0;
+
+  for (const item of items) {
+    if (item.category === 'กาแฟ') totalCoffeeQty += item.qty;
+    if (item.category === 'เบเกอรี่') totalBakeryQty += item.qty;
+  }
+
+  const promoPairs = isPromoActive ? Math.min(totalCoffeeQty, totalBakeryQty) : 0;
+  let remainingCoffeePromo = promoPairs;
+  let remainingBakeryPromo = promoPairs;
+
+  let subtotalBeforeDiscount = 0;
+  let promoDiscountTotal = 0;
+
+  const processedItems = items.map((item) => {
+    const unitPrice = item.unitPrice;
+    const lineOriginal = unitPrice * item.qty;
+    subtotalBeforeDiscount += lineOriginal;
+
+    let promoQty = 0;
+    if (promoPairs > 0) {
+      if (item.category === 'กาแฟ' && remainingCoffeePromo > 0) {
+        promoQty = Math.min(item.qty, remainingCoffeePromo);
+        remainingCoffeePromo -= promoQty;
+      } else if (item.category === 'เบเกอรี่' && remainingBakeryPromo > 0) {
+        promoQty = Math.min(item.qty, remainingBakeryPromo);
+        remainingBakeryPromo -= promoQty;
+      }
+    }
+
+    const regularQty = item.qty - promoQty;
+    const discountPerPromoUnit = Math.round(unitPrice * MORNING_PROMO_RATE * 100) / 100;
+    const itemDiscount = Math.round(discountPerPromoUnit * promoQty * 100) / 100;
+    const netLineTotal = Math.round((lineOriginal - itemDiscount) * 100) / 100;
+    promoDiscountTotal = Math.round((promoDiscountTotal + itemDiscount) * 100) / 100;
+
+    const promoBreakdown = [];
+    if (promoQty > 0) {
+      promoBreakdown.push({
+        qty: promoQty,
+        unitPrice,
+        discountPercent: 15,
+        discountAmount: itemDiscount,
+        netUnitPrice: Math.round((unitPrice - discountPerPromoUnit) * 100) / 100,
+        isPromo: true
+      });
+    }
+    if (regularQty > 0) {
+      promoBreakdown.push({
+        qty: regularQty,
+        unitPrice,
+        discountPercent: 0,
+        discountAmount: 0,
+        netUnitPrice: unitPrice,
+        isPromo: false
+      });
+    }
+
+    return {
+      ...item,
+      originalUnitPrice: unitPrice,
+      promoQty,
+      regularQty,
+      promoDiscountPercent: promoQty > 0 ? 15 : 0,
+      promoDiscountAmount: itemDiscount,
+      netLineTotal,
+      promoBreakdown
+    };
+  });
+
+  const netTotal = Math.round((subtotalBeforeDiscount - promoDiscountTotal) * 100) / 100;
+  return {
+    items: processedItems,
+    subtotalBeforeDiscount,
+    promoDiscountTotal,
+    netTotal,
+    promoPairs,
+    promoApplied: promoPairs > 0
+  };
+}
 /**
  * Creates the Express application bound to the provided SQLite database instance.
  * Separated from server.js so automated tests can run against in-memory databases cleanly.
@@ -264,13 +365,16 @@ export function createApp(db) {
    const { pickupName, pickupTime, pickupMode, rawPickupTime, items } = req.body || {};
 
     // ตรวจสอบเวลาเปิดร้าน 08:30 - 16:30 และเวลานัดรับขั้นต่ำ/สูงสุดตามความเร็วบาริสต้า
+    // เวลาเปิด-ปิดร้าน (ใช้ร่วมกันทั้งเช็กเวลาทำการและ Morning Promotion)
+    const OPEN_MIN = 0;             // เวลาทำการจริง: 8 * 60 + 30 (08:30)
+    const CLOSE_MIN = 23 * 60 + 59; // เวลาทำการจริง: 16 * 60 + 30 (16:30)
+    const nowCheck = new Date();
+    const nowMins = getBangkokMinutes(nowCheck);
+
+    // ตรวจสอบเวลาเปิดร้านและเวลานัดรับขั้นต่ำ/สูงสุดตามความเร็วบาริสต้า
     if (process.env.NODE_ENV !== 'test') {
       const match = String(store.wait_time || '15').match(/(\d+)(?!.*\d)/);
       const prepMins = match ? Number(match[1]) : 15;
-      const nowCheck = new Date();
-      const nowMins = nowCheck.getHours() * 60 + nowCheck.getMinutes();
-      const OPEN_MIN = 0;   // 08:30 เวลาเปิดออเดอร์ 8 * 60 + 30
-      const CLOSE_MIN = 23 * 60 + 59; // 16:30 เวลาปิดออเดอร์ 16 * 60 + 30
 
       if (nowMins < OPEN_MIN || nowMins > CLOSE_MIN) {
         return res.status(409).json({
@@ -382,6 +486,7 @@ export function createApp(db) {
       if (type === 'ปั่น') calculatedUnitPrice += 10;
       if (bean === 'คั่วอ่อนพิเศษ (Fruity)') calculatedUnitPrice += 15;
 
+  
       const selectedToppings = Array.isArray(item.toppings) ? item.toppings : [];
       for (const topLabel of selectedToppings) {
         const topInfo = TOPPING_PRICES[topLabel];
@@ -411,7 +516,13 @@ export function createApp(db) {
         note: typeof item.note === 'string' ? item.note.trim() : ''
       });
     }
-
+    // คำนวณโปรโมชั่น Morning Coffee & Bakery (Real-time Asia/Bangkok)
+    const promoActiveNow = isMorningPromotionActive(OPEN_MIN, nowCheck);
+    const promoResult = applyMorningPromotion(verifiedItems, promoActiveNow);
+    const finalItems = promoResult.items;
+    const subtotalBeforeDiscount = promoResult.subtotalBeforeDiscount;
+    const promoDiscountTotal = promoResult.promoDiscountTotal;
+    grandTotal = promoResult.netTotal;
     // Generate next Queue ID (e.g., U007)
     const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM orders').get();
     let nextNum = (countRow?.cnt || 0) + 1;
@@ -441,7 +552,7 @@ export function createApp(db) {
       orderMonth,
       grandTotal,
       primarySweetness,
-      JSON.stringify(verifiedItems)
+      JSON.stringify(finalItems)
     );
 
     // Deduct bakery piece stock
@@ -461,11 +572,14 @@ export function createApp(db) {
         pickupTime: cleanPickupTime,
         createdAt,
         orderMonth,
+        subtotalBeforeDiscount,
+        promoDiscountTotal,
+        promoApplied: promoResult.promoApplied,
         totalPaid: grandTotal,
         status: 'new',
         sweetnessLevel: primarySweetness,
         loyaltyAwarded: false,
-        items: verifiedItems
+        items: finalItems
       }
     });
   });
