@@ -2,6 +2,11 @@
 
 ระบบสั่งเครื่องดื่มและจัดการคิวหน้าร้านกาแฟในมหาวิทยาลัย (Black Caffee-ใต้อาคารบุญชูปณิธาน) พัฒนาตามเกณฑ์รายวิชา **DTI 201 (Labs 01–16)** ครบทั้งฝั่งลูกค้า (Customer Ordering, Live Queue Tracking, Order History, Digital Loyalty Card) และฝั่งพนักงานบาริสต้า (Barista KDS 3-Column Board, Real-time Ingredient & Bakery Stock Management, Monthly Sales History)
 
+
+## แนวคิดและที่มาของชื่อร้าน (Brand Concept)
+
+ชื่อร้าน **Black Caffee** มีที่มาจากคำว่า **Caffee** ซึ่งเป็นการผสมคำระหว่าง **Cat** (ชื่อเล่นของผู้จัดทำ) และ **Coffee** (กาแฟ) เพื่อสื่อถึงร้านกาแฟที่มีเอกลักษณ์ อบอุ่น และเป็นกันเอง พร้อมออกแบบโลโก้ประจำร้านเป็นรูปน้องแมวในถ้วยกาแฟ (`frontend/public/logo.png`) ที่แสดงผลทั้งบนแถบหัวเว็บและไอคอนแท็บเบราว์เซอร์
+
 ---
 
 ## โครงสร้างโปรเจกต์ (Project Structure)
@@ -12,7 +17,7 @@ campus-coffee-queue/
 ├── backend/
 │   ├── db/
 │   │   ├── schema.sql            # โครงสร้างตาราง SQLite + Foreign Keys + CHECK
-│   │   └── seed.sql              # ข้อมูลตั้งต้น (บัญชีทดสอบ 3 ราย + เมนู 10 รายการ + คิวตัวอย่าง)
+│   │   └── seed.sql              # ข้อมูลตั้งต้น (บัญชีทดสอบ 3 ราย + เมนู 20 รายการ + คิวตัวอย่าง)
 │   ├── src/
 │   │   ├── db.js                 # ตัวเชื่อมต่อ SQLite (PRAGMA foreign_keys = ON)
 │   │   ├── middleware.js         # X-Request-Id, X-User-Id Auth และ requireStaff

@@ -366,8 +366,8 @@ export function createApp(db) {
 
     // ตรวจสอบเวลาเปิดร้าน 08:30 - 16:30 และเวลานัดรับขั้นต่ำ/สูงสุดตามความเร็วบาริสต้า
     // เวลาเปิด-ปิดร้าน (ใช้ร่วมกันทั้งเช็กเวลาทำการและ Morning Promotion)
-    const OPEN_MIN = 0;             // เวลาทำการจริง: 8 * 60 + 30 (08:30)
-    const CLOSE_MIN = 23 * 60 + 59; // เวลาทำการจริง: 16 * 60 + 30 (16:30)
+    const OPEN_MIN = 8 * 60 + 30;             // เวลาทำการจริง: 8 * 60 + 30 (08:30)
+    const CLOSE_MIN = 16 * 60 + 30; // เวลาทำการจริง: 16 * 60 + 30 (16:30)
     const nowCheck = new Date();
     const nowMins = getBangkokMinutes(nowCheck);
 

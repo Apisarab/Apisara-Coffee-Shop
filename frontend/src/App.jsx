@@ -313,8 +313,8 @@ const [currentTime, setCurrentTime] = useState(() => new Date());
   };
 
   const nowMinutes = getBangkokMinutes(currentTime);
-  const openMinutes = 0;               // เวลาทำการจริง: 8 * 60 + 30 (08:30)
-  const closeMinutes = 23 * 60 + 59;   // เวลาทำการจริง: 16 * 60 + 30 (16:30)
+  const openMinutes = 8 * 60 + 30;               // เวลาทำการจริง: 8 * 60 + 30 (08:30)
+  const closeMinutes = 16 * 60 + 30;   // เวลาทำการจริง: 16 * 60 + 30 (16:30)
   const MORNING_PROMO_END_MIN = 13 * 60 + 30; // 13:30 น.
 
   const formatHHMM = (mins) => {
