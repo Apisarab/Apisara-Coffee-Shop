@@ -3,6 +3,18 @@
 ระบบสั่งเครื่องดื่มและจัดการคิวหน้าร้านกาแฟในมหาวิทยาลัย (Black Caffee-ใต้อาคารบุญชูปณิธาน) พัฒนาตามเกณฑ์รายวิชา **DTI 201 (Labs 01–16)** ครบทั้งฝั่งลูกค้า (Customer Ordering, Live Queue Tracking, Order History, Digital Loyalty Card) และฝั่งพนักงานบาริสต้า (Barista KDS 3-Column Board, Real-time Ingredient & Bakery Stock Management, Monthly Sales History)
 
 
+## ส่วนที่ผู้จัดทำและส่วนที่รับผิดชอบ (Responsibilities)
+
+**ผู้จัดทำ:** นส.อภิสรา บุญรักษาสัตย์ (เลขทะเบียนนักศึกษา: 6809610196)
+
+รับผิดชอบการพัฒนาและดูแลระบบ **Black Caffee — Campus Coffee Queue** แบบครบวงจร (Full-Stack) ตั้งแต่แนวคิดไปจนถึงการทดสอบและการส่งมอบ ดังนี้:
+
+- **การออกแบบแบรนด์และหน้าเว็บ (Brand Identity & Frontend UI/UX):** กำหนดแนวคิดชื่อร้าน **Black Caffee** (ผสานคำว่า *Cat* ชื่อเล่นผู้จัดทำ + *Coffee*), ออกแบบโลโก้และ Favicon (`/logo.png`), จัดวางหน้าจอด้วย React + Vite + Tailwind CSS รองรับทั้งมือถือ (320px+) และหน้าจอบาริสต้า (1280px)
+- **ฟีเจอร์ฝั่งลูกค้าและฝั่งบาริสต้า (Features & Workflows):** พัฒนาระบบสั่งเครื่องดื่มและเบเกอรี่ (20 รายการ), ติดตามคิวแบบสด, ประวัติคำสั่งซื้อ, บัตรสะสมแต้มดิจิทัล รวมถึงกระดานบาริสต้า (KDS 3 คอลัมน์), การเพิ่มเมนูใหม่ และระบบจัดการสต็อกวัตถุดิบ (12 รายการ) แบบเรียลไทม์
+- **ระบบหลังบ้านและฐานข้อมูล (Backend API & Database):** ออกแบบ API ด้วย Node.js + Express, แยก Service Layer (`frontend/src/api.js`), วางโครงสร้าง SQLite พร้อม `PRAGMA foreign_keys = ON` และ `CHECK` constraints รวมถึงการคำนวณราคาฝั่งเซิร์ฟเวอร์ (Server-side Pricing)
+- **ความปลอดภัยและกฎทางธุรกิจ (Security & Business Rules):** วางมาตรการป้องกัน BOLA (`403`), ตรวจสอบสิทธิ์ Staff (`requireStaff`), ป้องกันการยกเลิกคิวที่กำลังทำ/เสร็จแล้ว (`409 Conflict`) และการตรวจสอบข้อมูลนำเข้า (`422 Validation`)
+- **การทดสอบ เอกสาร และ CI/CD (Testing, Docs & DevOps):** เขียนชุดทดสอบอัตโนมัติ (`backend/test/api.test.js` 9 กรณี), ตั้งค่า Docker Compose (`compose.yaml`), GitHub Actions CI (`.github/workflows/ci.yml`), บันทึกหลักฐาน (`docs/evidence-logs.txt`, `dataset/learning-traces.jsonl`) รวมถึงจัดทำ `README.md` และ `REPORT.md`
+
 ## แนวคิดและที่มาของชื่อร้าน (Brand Concept)
 
 ชื่อร้าน **Black Caffee** มีที่มาจากคำว่า **Caffee** ซึ่งเป็นการผสมคำระหว่าง **Cat** (ชื่อเล่นของผู้จัดทำ) และ **Coffee** (กาแฟ) เพื่อสื่อถึงร้านกาแฟที่มีเอกลักษณ์ อบอุ่น และเป็นกันเอง พร้อมออกแบบโลโก้ประจำร้านเป็นรูปน้องแมวในถ้วยกาแฟ (`frontend/public/logo.png`) ที่แสดงผลทั้งบนแถบหัวเว็บและไอคอนแท็บเบราว์เซอร์
