@@ -1,5 +1,5 @@
 -- ============================================================================
--- Campus Coffee Queue (UNI BREW Coffee) — Initial Seed Data
+-- Campus Coffee Queue (Black Caffee) — Initial Seed Data
 -- Pre-populates 3 Test Accounts, 8 Ingredients, 10 Menu Items, and 6 Sample Orders
 -- ============================================================================
 

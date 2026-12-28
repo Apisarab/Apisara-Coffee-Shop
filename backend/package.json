@@ -1,7 +1,7 @@
 {
   "name": "campus-coffee-queue-backend",
   "version": "1.0.0",
-  "description": "UNI BREW Coffee Backend API & SQLite Database (DTI 201)",
+  "description": "Black Caffee Backend API & SQLite Database (DTI 201)",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

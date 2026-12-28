@@ -1,5 +1,5 @@
 -- ============================================================================
--- Campus Coffee Queue (UNI BREW Coffee) — Database Schema
+-- Campus Coffee Queue (Black Caffee) — Database Schema
 -- DTI 201 (Labs 09-10) | SQLite with Foreign Keys & CHECK Constraints
 -- ============================================================================
 

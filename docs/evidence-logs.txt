@@ -1,5 +1,5 @@
 ================================================================================
-DTI 201: Campus Coffee Queue (UNI BREW Coffee) — Verification Evidence Logs
+DTI 201: Campus Coffee Queue (Black Caffee) — Verification Evidence Logs
 ================================================================================
 
 1. Automated Test Suite Execution (`cd backend && npm test`)
